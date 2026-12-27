@@ -13,6 +13,10 @@ Checks (IDs referenced by SKILL.md):
   S5  throat-clearing openers         S12 markdown in prose
   S6  connective filler               S13 density-watch vocabulary clusters
   S7  closing-bow wrap-ups            S16 hidden and look-alike characters
+  S17 staccato drama (No X. No Y.)    S18 sayings that sound deep
+  S19 shallow -ing tails              S20 draft history in the text
+  S21 list labels that repeat         S22 Title Case headings
+  S23 bold as decoration
 
 Usage:
     python3 lint.py FILE [--json] [--prose]
@@ -169,6 +173,66 @@ def mask_mentions(text: str) -> str:
     for pat in MENTION_SPANS:
         text = pat.sub(lambda m: " " * len(m.group(0)), text)
     return text
+
+
+# S17-S20: ideas from blader/humanizer (MIT, github.com/blader/humanizer), patterns
+# written here. Trial on 600 READMEs of published packages: no hits.
+_SHORT = r"[\w'’-]+(?: [\w'’-]+){0,3}\."
+PHRASES = [
+    (re.compile(rf"\b(?:No|Zero(?! is\b)) {_SHORT}\s+(?:No|Zero|Just|Only) {_SHORT}"),
+     "S17 staccato drama", "say it in one sentence"),
+    (re.compile(
+        r"\b(?:is|are|becomes?) the (?:(?:heartbeat|lifeblood|soul|oxygen|bedrock) of\b|"
+        r"(?:language|currency|architecture|grammar) of "  # literal: of Finland, of the site
+        r"(?!(?:the|an?|this|our|choice|instruction)\b|(?-i:[A-Z]))\w)|\bat (?:its|their) core\b|"
+        r"\bwhat (?:really|truly) matters\b|\bthe deeper (?:issue|question|truth)\b|"
+        r"\bthat['’]s the real (?:win|point|story)\b|\blet that sink in\b", re.I),
+     "S18 saying that sounds deep", "say what happened"),
+    (re.compile(
+        r",\s+(?:thereby\s+)?(?:highlighting|underscoring|reflecting|symboli[sz]ing|"
+        r"showcasing|emphasi[sz]ing|cementing|solidifying)\b", re.I),
+     "S19 shallow -ing tail", "end the sentence at the fact"),
+    (re.compile(
+        r"\b(?:was|were|has been) (?:added|introduced|created) to replace\b|"
+        r"\b(?:an?|the) (?:earlier|previous) (?:(?:draft|revision) of this|"
+        r"version of this (?:brief|doc|document|page|section|table|text))\b", re.I),
+     "S20 draft history", "describe what is true now"),
+]
+LABEL = re.compile(r"\s*[-*+]\s+\*\*([^*`\s][^*`]{1,39}?):?\*\*:?\s+(?:The |An? )?([A-Za-z]+)")
+HEADING = re.compile(r"^#{1,6}\s+(.+)", re.M)
+SMALL_WORDS = set("a an and as at but by for from in is nor of on or per the to via vs with".split())
+
+
+def title_case(heading: str) -> bool:
+    words = re.findall(r"[A-Za-z][\w'’-]*", re.sub(r"`[^`]*`|\([^)]*\)", "", heading))
+    big = [w for w in words[1:] if w.lower() not in SMALL_WORDS and not w.isupper()]
+    return len(big) >= 2 and all(w[0].isupper() for w in big)
+
+
+def pattern_findings(text: str, masked: str) -> list[str]:
+    out = []
+    for i, ln in enumerate(masked.splitlines(), 1):
+        for pat, name, fix in PHRASES:
+            m = pat.search(ln)
+            if m:
+                out.append(f"{name} L{i}: '{m.group(0).strip(', ')}' — {fix}.")
+
+    code_free = FENCED_BLOCK.sub("", text)
+    labels = [m.group(1) for m in map(LABEL.match, code_free.splitlines())
+              if m and m.group(2).lower() == m.group(1).split()[-1].lower()]
+    if labels:
+        out.append(f"S21 list label repeats itself: {', '.join(labels[:5])}. Drop the label.")
+
+    headings = HEADING.findall(code_free)
+    titled = [h for h in headings if title_case(h)]
+    if len(titled) >= 3 and len(titled) * 2 > len(headings):
+        out.append(f"S22 Title Case headings: {len(titled)} of {len(headings)}. Use sentence case.")
+
+    prose = "\n".join(ln for ln in code_free.splitlines() if not re.match(r"\s*([-*+|]\s|\d+\.)", ln))
+    bold = len(re.findall(r"(?<=\S )\*\*[^*\n]+\*\*", prose))  # not a label that opens a line
+    if bold >= 6 and bold * 50 > len(prose.split()):
+        out.append(f"S23 bold as decoration: {bold} in {len(prose.split())} words. Keep the one that matters.")
+    return out
 
 
 def main() -> int:
@@ -366,6 +430,9 @@ def main() -> int:
         hidden = hidden_characters(ln)
         if hidden:
             findings.append(f"S16 hidden or look-alike characters L{i}: {', '.join(hidden)}")
+
+    # S17-S23 also stay outside the score, so scores remain comparable between versions.
+    findings += pattern_findings(text, masked)
 
     # ── report ──
     if as_json:
