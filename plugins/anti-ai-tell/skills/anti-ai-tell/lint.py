@@ -192,20 +192,19 @@ PHRASES = [
     (re.compile(
         r",\s+(?:thereby\s+)?(?:(?:underscoring|symboli[sz]ing|showcasing|cementing|solidifying)\b|"
         r"(?:highlighting|reflecting|emphasi[sz]ing) (?:[\w-]+ ){0,2}(?:importance|need|value|"
-        r"commitment|demand|role|significance|potential|power|impact|shift|trend|strength)\b)", re.I),
+        r"commitment|demand|significance|potential|power|impact|shift|trend|strength)\b)", re.I),
      "S19 shallow -ing tail", "end the sentence at the fact"),
     (re.compile(
-        r"\bthis [\w-]+ (?:was|has been) (?:added|introduced|created) to replace\b|"
         r"\b(?:an?|the) (?:earlier|previous) (?:(?:draft|revision) of this|"
         r"version of this (?:brief|doc|document|page|section|table|text))\b", re.I),
      "S20 draft history", "describe what is true now"),
 ]
-LABEL = re.compile(r"\s*[-*+]\s+\*\*([^*`\s][^*`]{1,39}?):?\*\*:?\s+(?:The |An? )?\1\b", re.I)
+LABEL = re.compile(r"\s*[-*+]\s+\*\*([^*`\s][^*`]{1,39}?):?\*\*:?\s+(?:The |An? )?\1(?![\w-])", re.I)
 HEADING = re.compile(r"^#{1,6}[ \t]+(\S.*)", re.M)
 SMALL_WORDS = set("a an and as at but by for from in is nor of on or per the to via vs with".split())
 # Capitals on these mid-heading cannot come from a product name.
 ORDINARY = re.compile(r"\s(?:It|Its|Your|You|This|That|The|And|Is|Are|Not|Works?|"
-                      r"Guide|Overview|Setup|Usage|Tests|Errors|Reference)\b")
+                      r"Guide|Overview|Setup|Usage|Tests|Errors)\b")
 UI_STEP = re.compile(r"\b(?:click|select|choose|press|tap|open|go to)\b", re.I)
 
 
@@ -236,7 +235,7 @@ def pattern_findings(text: str, masked: str) -> list[str]:
 
     prose = "\n".join(ln for ln in code_free.splitlines() if not re.match(r"\s*([-*+|]\s|\d+\.)", ln) and not UI_STEP.search(ln))
     prose = re.sub(r"`[^`\n]*`", "", prose)
-    bold = len(re.findall(r"(?<=\S )\*\*[^*\n]+\*\*", prose))  # not a label that opens a line
+    bold = len(re.findall(r"(?<=\S )\*\*(?=\S)[^*\n]+\*\*", prose))  # not a label that opens a line
     if bold >= 6 and bold * 50 > len(prose.split()):
         out.append(f"S23 bold as decoration: {bold} in {len(prose.split())} words. Keep the one that matters.")
     return out

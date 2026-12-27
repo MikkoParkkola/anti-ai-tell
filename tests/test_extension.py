@@ -390,12 +390,13 @@ for rule, tell, near_miss in (
     ("S18", "Speed is the language of success.", "This is the grammar of regular expressions."),
     ("S18", "Let that sink in.", "Let the dye sink in."),
     ("S19", "Revenue grew 18%, underscoring strong execution.", "Revenue grew 18% after the paper underscoring the risk."),
-    ("S19", "Sales rose, reflecting growing demand.", "It prints the diff, highlighting changed lines in red."),
-    ("S20", "This function was added to replace the old parser.", "The package was created to replace the old installer."),
+    ("S19", "Sales rose, reflecting growing demand.", "It prints a table, highlighting the role that lacks permission."),
+    ("S20", "The previous version of this page was wrong.", "This flag was added to replace the environment variable."),
     ("S20", "An earlier draft of this table said twelve.", "The previous version of this library needs Python 3.8."),
     ("S21", "- **Search:** Search now checks invoice numbers.", "- **Search:** checks invoice numbers."),
     ("S21", "* **Audit logging**: Audit logging covers every call.", "* **`json`**: json output."),
     ("S21", "- **Fuzz:** fuzz tests.", "- **Offline search:** Search works after indexing."),
+    ("S21", "- **Read:** Read the file.", "- **Read:** Read-only access."),
     ("S22", "# Getting Started With Tools\n\n## How The Cache Works\n\n## Known Open Items\n",
      "# Getting started\n\n## Minimum Supported Rust Version (MSRV)\n\n## How the cache works\n"),
     ("S22", "# How It Works\n\n## Run Windows Terminal\n\n## Fix Common Errors\n",
@@ -406,6 +407,7 @@ for rule, tell, near_miss in (
     ("S23", "We ship " + "a **big** and ".join([""] * 8) + "small thing.",
      "**Checks:** all pass.\n\n" * 8),
     ("S23", "It has " + "**fast** and " * 6 + "small parts.", "Type " + "`**x**` and " * 8 + "stop."),
+    ("S23", "It has " + "**fast** and " * 6 + "small parts.", "So " + "2 ** 3 ** 4 and " * 8 + "stop."),
     ("S23", "It has " + "**fast** and " * 6 + "small parts.", "Click " + "**Save**, then " * 8 + "stop."),
 ):
     def found(text):
