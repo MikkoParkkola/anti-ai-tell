@@ -210,6 +210,11 @@ for label, line, code in (
     ("Greek look-alike", "Open g\u03bfogle now.", "U+03BF"),
     ("look-alike beside a combining accent", "Un cafe\u0301\u0430 here.", "U+0430"),
     ("joiner between Vietnamese letters", "R\u1ea5\u200d\u1ea5t.", "U+200D"),
+    ("joiner between arrows", "Go \u2192\u200d\u2190 on.", "U+200D"),
+    ("accented look-alike by its own code point", "Un caf\u0451 here.", "U+0451"),
+    ("Cyrillic palochka", "Buy app\u04cfe now.", "U+04CF"),
+    ("variation selector on nothing", "Ship \ufe0fit.", "U+FE0F"),
+    ("second variation selector", "Ship \u2764\ufe0f\ufe01 it.", "U+FE01"),
     ("combining grapheme joiner", "Sh\u034fip it.", "U+034F"),
     ("tag characters after a black flag", "Go \U0001F3F4\U000E0068\U000E0069 now.", "U+E0068"),
 ):
@@ -223,7 +228,7 @@ ok(clean[1]["machine_likeness"] == marked[1]["machine_likeness"], "a hidden char
 for label, text in (
     ("plain text", "Ship it. Caf\u00e9, na\u00efve, 5 \u20ac.\n"),
     ("a leading byte order mark", "\ufeffShip it.\n"),
-    ("joined and flag emoji", "\U0001F468\u200d\U0001F469 \u2764\ufe0f \U0001F3F4\U000E0067\U000E0062\U000E0073\U000E0063\U000E0074\U000E007F\n"),
+    ("joined and flag emoji", "\U0001F642\u200d\u2194\ufe0f \u2764\ufe0f\u200d\U0001F525 \U0001F468\u200d\U0001F469 \u2764\ufe0f \U0001F3F4\U000E0067\U000E0062\U000E0073\U000E0063\U000E0074\U000E007F\n"),
     ("a Greek word after a flag after a Latin word", "Go\U0001F3F4\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F\u03bf\u03c7\u03b9.\n"),
     ("units with a Greek letter", "Take 5 \u03bcg, 3 k\u03a9 and \u0394T.\n"),
     ("Persian with a zero-width non-joiner", "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645\n"),

@@ -109,16 +109,23 @@ MARKDOWN = re.compile(r"(\*\*[^*]+\*\*|^#{1,6}\s|^\s*[-*]\s|^\s*\d+\.\s)", re.M)
 
 # Emoji sequences and scripts such as Hebrew, Persian and Hindi need joiners, and the
 # flags of England, Scotland and Wales end in tag characters.
-_JOINS = "\u0590-\u1CFF\u2190-\u2BFF\uFE0F\U0001F000-\U0001FAFF"
+_SCRIPTS = "\u0590-\u1CFF"
+_EMOJI = "\u2600-\u27BF\uFE0F\U0001F000-\U0001FAFF"
 _FLAGS = "|".join(
     "\U0001F3F4" + "".join(chr(0xE0000 + ord(c)) for c in f"gb{region}") + "\U000E007F"
     for region in ("eng", "sct", "wls")
 )
-VISIBLE_USE = re.compile(f"{_FLAGS}|(?<=[{_JOINS}])[\u034F\u200C\u200D](?=[{_JOINS}])")
+VISIBLE_USE = re.compile(
+    f"{_FLAGS}|(?<=[{_SCRIPTS}])[\u034F\u200C\u200D](?=[{_SCRIPTS}])"
+    f"|(?<=[{_EMOJI}])\u200D(?=[\u2190-\u2BFF{_EMOJI}])"
+)
+# A variation selector picks the look of the character before it, so it needs one.
+_VS = "\uFE00-\uFE0F\U000E0100-\U000E01EF"
+STRAY_SELECTOR = re.compile(f"(?<![^\\s{_VS}])[{_VS}]")
 # Cyrillic, then Greek, letters drawn like a Latin one. Others, as in 5 \u03bcg, are plain to see.
 LOOK_ALIKES = set(
     "\u0405\u0406\u0408\u0410\u0412\u0415\u041A\u041C\u041D\u041E\u0420\u0421\u0422\u0425"
-    "\u0430\u0435\u043E\u0440\u0441\u0443\u0445\u0455\u0456\u0458\u04BB\u0501\u051B\u051D"
+    "\u0430\u0435\u043E\u0440\u0441\u0443\u0445\u0455\u0456\u0458\u04BB\u04CF\u0501\u051B\u051D"
     "\u0391\u0392\u0395\u0396\u0397\u0399\u039A\u039C\u039D\u039F\u03A1\u03A4\u03A5\u03A7\u03BF"
 )
 
@@ -128,10 +135,12 @@ def hidden_characters(line: str) -> list[str]:
     line = VISIBLE_USE.sub(" ", line)
     found = [c for c in line if c == "\u034F" or unicodedata.category(c) == "Cf"
              or c != " " and unicodedata.category(c) == "Zs"]
-    letters = "".join(c for c in unicodedata.normalize("NFD", line) if not unicodedata.category(c).startswith("M"))
-    for word in re.findall(r"[^\W\d_]+", letters):
-        if any("LATIN" in unicodedata.name(c, "") for c in word):
-            found += [c for c in word if c in LOOK_ALIKES]
+    found += STRAY_SELECTOR.findall(line)
+    chars = [c for c in line if not unicodedata.category(c).startswith("M")]
+    bases = "".join(unicodedata.normalize("NFD", c)[0] for c in chars)  # accents off, one for one
+    for word in re.finditer(r"[^\W\d_]+", bases):
+        if any("LATIN" in unicodedata.name(c, "") for c in word[0]):
+            found += [chars[i] for i in range(*word.span()) if bases[i] in LOOK_ALIKES]
     return [f"U+{ord(c):04X} {unicodedata.name(c, 'unnamed').lower()}" for c in dict.fromkeys(found)]
 
 
