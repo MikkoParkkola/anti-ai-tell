@@ -186,4 +186,54 @@ s5_mid_data = json.loads(s5_mid.stdout)
 ok(not any("S5" in f for f in s5_mid_data["findings"]),
    "S5 does not flag the phrase mid-paragraph")
 
+print("s16 hidden characters:")
+
+
+def lint_stdin(text):
+    r = subprocess.run([sys.executable, str(SKILL / "lint.py"), "-", "--json"],
+                       input=text.encode("utf-8"), capture_output=True)
+    return r.returncode, json.loads(r.stdout)
+
+
+def s16(text):
+    return [f for f in lint_stdin(text)[1]["findings"] if f.startswith("S16")]
+
+
+for label, line, code in (
+    ("zero-width space", "Ship\u200bit.", "U+200B"),
+    ("word joiner", "Ship\u2060it.", "U+2060"),
+    ("tag character", "Ship\U000E0041 it.", "U+E0041"),
+    ("right-to-left override", "Ship\u202eit.", "U+202E"),
+    ("non-breaking space", "Ship\u00a0it.", "U+00A0"),
+    ("narrow non-breaking space", "Ship\u202fit.", "U+202F"),
+    ("Cyrillic look-alike", "Open p\u0430ypal now.", "U+0430"),
+    ("Greek look-alike", "Open g\u03bfogle now.", "U+03BF"),
+    ("look-alike beside a combining accent", "Un cafe\u0301\u0430 here.", "U+0430"),
+    ("joiner between Vietnamese letters", "R\u1ea5\u200d\u1ea5t.", "U+200D"),
+    ("joiner between arrows", "Go \u2192\u200d\u2190 on.", "U+200D"),
+    ("accented look-alike by its own code point", "Un caf\u0451 here.", "U+0451"),
+    ("Cyrillic palochka", "Buy app\u04cfe now.", "U+04CF"),
+    ("variation selector on nothing", "Ship \ufe0fit.", "U+FE0F"),
+    ("second variation selector", "Ship \u2764\ufe0f\ufe01 it.", "U+FE01"),
+    ("combining grapheme joiner", "Sh\u034fip it.", "U+034F"),
+    ("tag characters after a black flag", "Go \U0001F3F4\U000E0068\U000E0069 now.", "U+E0068"),
+):
+    hits = s16("First line.\n" + line + "\n")
+    ok(len(hits) == 1 and "L2" in hits[0] and code in hits[0], f"flags {label} with line and code point")
+ok(s16("One\u2028two\nShip\u200bit.\n")[0].count("L2") == 1, "counts lines by newline only")
+ok("L3" in s16("One.\r\nTwo.\rShip\u200bit.\r\n")[0], "counts Windows and old Mac line ends once")
+clean, marked = lint_stdin("Ship it.\n"), lint_stdin("Ship\u200b it.\n")
+ok((clean[0], clean[1]["clean"], marked[0], marked[1]["clean"]) == (0, True, 1, False), "a hidden character fails the text")
+ok(clean[1]["machine_likeness"] == marked[1]["machine_likeness"], "a hidden character leaves the score alone")
+for label, text in (
+    ("plain text", "Ship it. Caf\u00e9, na\u00efve, 5 \u20ac.\n"),
+    ("a leading byte order mark", "\ufeffShip it.\n"),
+    ("joined and flag emoji", "\U0001F642\u200d\u2194\ufe0f \u2764\ufe0f\u200d\U0001F525 \U0001F468\u200d\U0001F469 \u2764\ufe0f \U0001F3F4\U000E0067\U000E0062\U000E0073\U000E0063\U000E0074\U000E007F\n"),
+    ("a Greek word after a flag after a Latin word", "Go\U0001F3F4\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F\u03bf\u03c7\u03b9.\n"),
+    ("units with a Greek letter", "Take 5 \u03bcg, 3 k\u03a9 and \u0394T.\n"),
+    ("Persian with a zero-width non-joiner", "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645\n"),
+    ("whole Russian and Greek words", "\u041f\u0440\u0438\u0432\u0435\u0442, \u03ba\u03cc\u03c3\u03bc\u03b5.\n"),
+):
+    ok(s16(text) == [], f"leaves {label} alone")
+
 print(f"\nALL {PASS} CHECKS PASSED")
