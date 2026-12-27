@@ -4,8 +4,8 @@ This plugin keeps drafts and designs from reading as AI-generated. It holds:
 
 - a writing skill, with rules Claude applies while it drafts
 - `/aat-lint`, which checks a file for prose and visual tells
-- `/aat-fingerprint`, which records your accent colour, font, voice and density in one small file
-- three hooks: one checks each file Claude writes, one loads your fingerprint when a session starts, and one asks for a style anchor when a design task has none
+- `/aat-fingerprint`, which records your accent colour, font, voice and density in `fingerprint.json` in your project
+- three hooks: one checks text, style and web files (`.md`, `.css`, `.tsx` and similar) after Claude writes or edits them, one loads your fingerprint when a session starts, and one reminds Claude to ask for missing style choices when you start a design task
 
 The checkers are Python 3.10+ scripts with no dependencies. They run on your machine and send nothing anywhere.
 
