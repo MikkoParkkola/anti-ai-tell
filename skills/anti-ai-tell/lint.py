@@ -12,7 +12,7 @@ Checks (IDs referenced by SKILL.md):
   S4  uniform paragraph length        S11 vague attribution
   S5  throat-clearing openers         S12 markdown in prose
   S6  connective filler               S13 density-watch vocabulary clusters
-  S7  closing-bow wrap-ups
+  S7  closing-bow wrap-ups            S16 hidden and look-alike characters
 
 Usage:
     python3 lint.py FILE [--json] [--prose]
@@ -32,6 +32,7 @@ import json
 import re
 import statistics
 import sys
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -104,6 +105,23 @@ EMDASH = re.compile(r"—|\s--\s")
 SENT_SPLIT = re.compile(r"[.!?]+(?:\s+|$)")
 TRIAD = re.compile(r"\b\w+(?:\s\w+){0,2},\s+\w+(?:\s\w+){0,2},\s+and\s+\w+")
 MARKDOWN = re.compile(r"(\*\*[^*]+\*\*|^#{1,6}\s|^\s*[-*]\s|^\s*\d+\.\s)", re.M)
+
+
+# Emoji sequences and scripts such as Persian need these characters.
+VISIBLE_USE = re.compile(
+    "\U0001F3F4[\U000E0020-\U000E007F]+|(?<=[^\x00-\u024F])[\u200C\u200D](?=[^\x00-\u024F])"
+)
+
+
+def hidden_characters(line: str) -> list[str]:
+    """Code points in `line` that a reader cannot see or would misread."""
+    line = VISIBLE_USE.sub("", line)
+    found = [c for c in line if unicodedata.category(c) == "Cf" or c != " " and unicodedata.category(c) == "Zs"]
+    for word in re.findall(r"[^\W\d_]+", line):
+        script = {c: unicodedata.name(c, "?").split()[0] for c in word}
+        if "LATIN" in script.values():
+            found += [c for c in word if script[c] in ("CYRILLIC", "GREEK")]
+    return [f"U+{ord(c):04X} {unicodedata.name(c, 'unnamed').lower()}" for c in dict.fromkeys(found)]
 
 
 def paragraphs(text: str) -> list[str]:
@@ -321,6 +339,13 @@ def main() -> int:
     else:
         _uniformity = 0.0
     ml_score = round(min(100, 100 * (0.6 * _uniformity + 0.08 * len(findings))))
+
+    # S16 hidden and look-alike characters. After the score: model output almost
+    # never holds them (docs/hidden-characters.md), so they are no sign of a model.
+    for i, ln in enumerate(text.removeprefix("\ufeff").split("\n"), 1):
+        hidden = hidden_characters(ln)
+        if hidden:
+            findings.append(f"S16 hidden or look-alike characters L{i}: {', '.join(hidden)}")
 
     # ── report ──
     if as_json:

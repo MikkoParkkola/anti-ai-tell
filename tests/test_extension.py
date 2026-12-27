@@ -186,4 +186,35 @@ s5_mid_data = json.loads(s5_mid.stdout)
 ok(not any("S5" in f for f in s5_mid_data["findings"]),
    "S5 does not flag the phrase mid-paragraph")
 
+print("s16 hidden characters:")
+
+
+def s16(text):
+    r = subprocess.run([sys.executable, str(SKILL / "lint.py"), "-", "--json"],
+                       input=text, capture_output=True, text=True, encoding="utf-8")
+    return [f for f in json.loads(r.stdout)["findings"] if f.startswith("S16")]
+
+
+for label, line, code in (
+    ("zero-width space", "Ship\u200bit.", "U+200B"),
+    ("word joiner", "Ship\u2060it.", "U+2060"),
+    ("tag character", "Ship\U000E0041 it.", "U+E0041"),
+    ("right-to-left override", "Ship\u202eit.", "U+202E"),
+    ("non-breaking space", "Ship\u00a0it.", "U+00A0"),
+    ("narrow non-breaking space", "Ship\u202fit.", "U+202F"),
+    ("Cyrillic look-alike", "Open p\u0430ypal now.", "U+0430"),
+    ("Greek look-alike", "Open g\u03bfogle now.", "U+03BF"),
+):
+    hits = s16("First line.\n" + line + "\n")
+    ok(len(hits) == 1 and "L2" in hits[0] and code in hits[0], f"flags {label} with line and code point")
+ok(s16("One\u2028two\nShip\u200bit.\n")[0].count("L2") == 1, "counts lines by newline only")
+for label, text in (
+    ("plain text", "Ship it. Caf\u00e9, na\u00efve, 5 \u20ac.\n"),
+    ("a leading byte order mark", "\ufeffShip it.\n"),
+    ("joined and flag emoji", "\U0001F468\u200d\U0001F469 \u2764\ufe0f \U0001F3F4\U000E0067\U000E0062\U000E007F\n"),
+    ("Persian with a zero-width non-joiner", "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645\n"),
+    ("whole Russian and Greek words", "\u041f\u0440\u0438\u0432\u0435\u0442, \u03ba\u03cc\u03c3\u03bc\u03b5.\n"),
+):
+    ok(s16(text) == [], f"leaves {label} alone")
+
 print(f"\nALL {PASS} CHECKS PASSED")
