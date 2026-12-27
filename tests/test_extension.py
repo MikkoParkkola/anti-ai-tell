@@ -69,6 +69,11 @@ about = _tmp("Avoid the `indigo-500` default and `Inter`.", ".md")
 ok(vl.lint_file(about, fp.seed()) == [], "use-mention: doc about tells passes")
 
 
+fixtures = Path(__file__).resolve().parent / "fixtures"
+ok(vl.lint_file(fixtures / "clean.css", fp.seed()) == [], "the clean sample page passes")
+ok(vl.lint_file(fixtures / "slop.css", fp.seed()), "the sloppy sample page fails")
+
+
 def visual_ids(text, ext=".tsx", fingerprint=None):
     return {x["id"] for x in vl.lint_file(_tmp(text, ext), fingerprint or fp.seed())}
 
