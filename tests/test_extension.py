@@ -75,6 +75,16 @@ def visual_ids(text, ext=".tsx", fingerprint=None):
 
 ok("V-CSS-12" in visual_ids('<p className="font-mono text-xs uppercase tracking-widest">01 // OVERVIEW</p>'),
    "monospace eyebrow label flagged")
+ok("V-CSS-1" in visual_ids('<p className={`bg-indigo-500 ${x}`}>A</p>'),
+   "indigo in a template literal flagged")
+ok("V-CSS-12" in visual_ids('<p className={`font-mono uppercase tracking-wide ${x}`}>A</p>'),
+   "eyebrow label in a template literal flagged")
+ok("V-CSS-13" in visual_ids('<i className={`rounded-full bg-green-500 animate-pulse ${x}`} />'),
+   "pulsing dot in a template literal flagged")
+ok("V-CSS-14" in visual_ids('import "@fontsource/playfair-display";'),
+   "editorial font package flagged")
+ok("V-CSS-14" not in visual_ids('<CormorantCard />'),
+   "a component that shares a font's first word is not a font")
 ok("V-CSS-12" not in visual_ids('<code className="font-mono text-sm">npm install</code>'),
    "plain monospace code is no eyebrow label")
 ok("V-CSS-12" not in visual_ids('<code class="font-mono">x</code><b class="uppercase tracking-wide">y</b>', ".html"),

@@ -24,8 +24,8 @@
         {"id": "V-CSS-5", "rx": "hover:scale-105\\b", "msg": "hover:scale-105 — copy-paste AI micro-interaction"},
         {"id": "V-CSS-6", "rx": "backdrop-filter\\s*:\\s*blur|backdrop-blur(-|\\b)", "msg": "glassmorphism blur — applied indiscriminately by AI"},
         {"id": "V-CSS-7", "rx": "from-(indigo|violet|purple)-[0-9]{3}\\s+to-(purple|pink|violet|fuchsia)-[0-9]{3}", "msg": "indigo->purple gradient — the AI hero default"},
-        {"id": "V-CSS-12", "rx": "[\"'](?=[^\"']*\\bfont-mono\\b)(?=[^\"']*\\buppercase\\b)(?=[^\"']*\\btracking-(wide|wider|widest|\\[))", "msg": "monospace uppercase eyebrow label — decoration dressed as technical detail"},
-        {"id": "V-CSS-13", "rx": "[\"'](?=[^\"']*\\banimate-(ping|pulse)\\b)(?=[^\"']*\\brounded-full\\b)(?=[^\"']*\\bbg-(green|emerald|lime|teal)-[0-9]{3}\\b)", "msg": "pulsing green dot — keep it only if it shows live state"}
+        {"id": "V-CSS-12", "rx": "[\"'`](?=[^\"'`]*\\bfont-mono\\b)(?=[^\"'`]*\\buppercase\\b)(?=[^\"'`]*\\btracking-(wide|wider|widest|\\[))", "msg": "monospace uppercase eyebrow label — decoration dressed as technical detail"},
+        {"id": "V-CSS-13", "rx": "[\"'`](?=[^\"'`]*\\banimate-(ping|pulse)\\b)(?=[^\"'`]*\\brounded-full\\b)(?=[^\"'`]*\\bbg-(green|emerald|lime|teal)-[0-9]{3}\\b)", "msg": "pulsing green dot — keep it only if it shows live state"}
       ]
     },
     "density_watch": {
@@ -35,7 +35,7 @@
         {"id": "V-CSS-9", "rx": "\\b(slate|zinc|neutral|stone)-[0-9]{3}\\b", "msg": "untouched Tailwind default gray ramp"},
         {"id": "V-CSS-10", "rx": "\\bmax-w-7xl\\b", "msg": "default Tailwind content shell width"},
         {"id": "V-CSS-11", "rx": "\\bshadow-(sm|md|lg)\\b", "msg": "untouched Tailwind elevation token"},
-        {"id": "V-CSS-14", "rx": "\\b(Fraunces|Playfair[ _+]Display|Cormorant)|#[fF][bB][fF]9[fF]5\\b", "msg": "editorial serif or cream paper — the 'tasteful' AI default"}
+        {"id": "V-CSS-14", "rx": "\\b([Ff]raunces|[Pp]layfair[ _+-]?[Dd]isplay|[Cc]ormorant([ _+-]?[Gg]aramond)?)(?![A-Za-z])|#[fF][bB][fF]9[fF]5\\b", "msg": "editorial serif or cream paper — the 'tasteful' AI default"}
       ]
     }
   },

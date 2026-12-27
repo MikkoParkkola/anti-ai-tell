@@ -67,8 +67,8 @@ def _allowed(fp: dict) -> set[str]:
 
 
 def _scan(text: str, kind: str, allowed: set[str]) -> list[dict]:
-    masked = _mask(text)
-    lines = masked.splitlines()
+    # In code a backtick opens a template literal, not a quotation.
+    lines = (text if kind == "css" else _mask(text)).splitlines()
     findings: list[dict] = []
     groups = VOCAB.get(kind, {})
     for sev, group in groups.items():
