@@ -107,20 +107,31 @@ TRIAD = re.compile(r"\b\w+(?:\s\w+){0,2},\s+\w+(?:\s\w+){0,2},\s+and\s+\w+")
 MARKDOWN = re.compile(r"(\*\*[^*]+\*\*|^#{1,6}\s|^\s*[-*]\s|^\s*\d+\.\s)", re.M)
 
 
-# Emoji sequences and scripts such as Persian need these characters.
-VISIBLE_USE = re.compile(
-    "\U0001F3F4[\U000E0020-\U000E007F]+|(?<=[^\x00-\u024F])[\u200C\u200D](?=[^\x00-\u024F])"
+# Emoji sequences and scripts such as Hebrew, Persian and Hindi need joiners, and the
+# flags of England, Scotland and Wales end in tag characters.
+_JOINS = "\u0590-\u1CFF\u2190-\u2BFF\uFE0F\U0001F000-\U0001FAFF"
+_FLAGS = "|".join(
+    "\U0001F3F4" + "".join(chr(0xE0000 + ord(c)) for c in f"gb{region}") + "\U000E007F"
+    for region in ("eng", "sct", "wls")
+)
+VISIBLE_USE = re.compile(f"{_FLAGS}|(?<=[{_JOINS}])[\u034F\u200C\u200D](?=[{_JOINS}])")
+# Cyrillic, then Greek, letters drawn like a Latin one. Others, as in 5 \u03bcg, are plain to see.
+LOOK_ALIKES = set(
+    "\u0405\u0406\u0408\u0410\u0412\u0415\u041A\u041C\u041D\u041E\u0420\u0421\u0422\u0425"
+    "\u0430\u0435\u043E\u0440\u0441\u0443\u0445\u0455\u0456\u0458\u04BB\u0501\u051B\u051D"
+    "\u0391\u0392\u0395\u0396\u0397\u0399\u039A\u039C\u039D\u039F\u03A1\u03A4\u03A5\u03A7\u03BF"
 )
 
 
 def hidden_characters(line: str) -> list[str]:
     """Code points in `line` that a reader cannot see or would misread."""
-    line = VISIBLE_USE.sub("", line)
-    found = [c for c in line if unicodedata.category(c) == "Cf" or c != " " and unicodedata.category(c) == "Zs"]
-    for word in re.findall(r"[^\W\d_]+", line):
-        script = {c: unicodedata.name(c, "?").split()[0] for c in word}
-        if "LATIN" in script.values():
-            found += [c for c in word if script[c] in ("CYRILLIC", "GREEK")]
+    line = VISIBLE_USE.sub(" ", line)
+    found = [c for c in line if c == "\u034F" or unicodedata.category(c) == "Cf"
+             or c != " " and unicodedata.category(c) == "Zs"]
+    letters = "".join(c for c in unicodedata.normalize("NFD", line) if not unicodedata.category(c).startswith("M"))
+    for word in re.findall(r"[^\W\d_]+", letters):
+        if any("LATIN" in unicodedata.name(c, "") for c in word):
+            found += [c for c in word if c in LOOK_ALIKES]
     return [f"U+{ord(c):04X} {unicodedata.name(c, 'unnamed').lower()}" for c in dict.fromkeys(found)]
 
 
@@ -160,7 +171,7 @@ def main() -> int:
         text = open(args[0], encoding="utf-8", errors="replace").read()
         label = args[0]
     else:
-        text = sys.stdin.read()
+        text = sys.stdin.read().replace("\r\n", "\n").replace("\r", "\n")  # as open() does
         label = "<stdin>"
 
     findings: list[str] = []
@@ -340,8 +351,8 @@ def main() -> int:
         _uniformity = 0.0
     ml_score = round(min(100, 100 * (0.6 * _uniformity + 0.08 * len(findings))))
 
-    # S16 hidden and look-alike characters. After the score: model output almost
-    # never holds them (docs/hidden-characters.md), so they are no sign of a model.
+    # S16 hidden and look-alike characters. After the score by choice: they were rare
+    # in the model output we counted (docs/hidden-characters.md).
     for i, ln in enumerate(text.removeprefix("\ufeff").split("\n"), 1):
         hidden = hidden_characters(ln)
         if hidden:
