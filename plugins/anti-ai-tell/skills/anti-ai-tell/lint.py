@@ -156,7 +156,7 @@ def paragraphs(text: str) -> list[str]:
 # italics, or double quotes are MENTIONED (discussed), not USED. Mask them
 # before vocabulary/parallelism scans so a document ABOUT AI tells can pass
 # its own lint.
-FENCED_BLOCK = re.compile(r"^```.*?^```", re.M | re.S)
+FENCED_BLOCK = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1", re.M | re.S)
 MENTION_SPANS = [
     re.compile(r"`[^`\n]+`"),
     re.compile(r"\*[^*\n]+\*"),
@@ -179,32 +179,38 @@ def mask_mentions(text: str) -> str:
 # written here. Trial on 600 READMEs of published packages: no hits.
 _SHORT = r"[\w'’-]+(?: [\w'’-]+){0,3}\."
 PHRASES = [
-    (re.compile(rf"\b(?:No|Zero(?! is\b)) {_SHORT}\s+(?:No|Zero|Just|Only) {_SHORT}"),
+    (re.compile(rf"\b(?:No|Zero(?! is\b)) {_SHORT}\s+(?:No|Zero|(?:Just|Only) (?:one|an?|your)) {_SHORT}"),
      "S17 staccato drama", "say it in one sentence"),
     (re.compile(
         r"\b(?:is|are|becomes?) the (?:(?:heartbeat|lifeblood|soul|oxygen|bedrock) of\b|"
-        r"(?:language|currency|architecture|grammar) of "  # literal: of Finland, of the site
-        r"(?!(?:the|an?|this|our|choice|instruction)\b|(?-i:[A-Z]))\w)|\bat (?:its|their) core\b|"
+        r"(?:language|currency|architecture) of (?:\w+ )?(?:trust|love|power|success|growth|"
+        r"progress|influence|attention|innovation|leadership|work)\b)|"
+        r"(?<=[\w,] )at (?:its|their) core\b|"  # S5 has the paragraph opener
         r"\bwhat (?:really|truly) matters\b|\bthe deeper (?:issue|question|truth)\b|"
         r"\bthat['’]s the real (?:win|point|story)\b|\blet that sink in\b", re.I),
      "S18 saying that sounds deep", "say what happened"),
     (re.compile(
-        r",\s+(?:thereby\s+)?(?:highlighting|underscoring|reflecting|symboli[sz]ing|"
-        r"showcasing|emphasi[sz]ing|cementing|solidifying)\b", re.I),
+        r",\s+(?:thereby\s+)?(?:(?:underscoring|symboli[sz]ing|showcasing|cementing|solidifying)\b|"
+        r"(?:highlighting|reflecting|emphasi[sz]ing) (?:[\w-]+ ){0,2}(?:importance|need|value|"
+        r"commitment|demand|role|significance|potential|power|impact|shift|trend|strength)\b)", re.I),
      "S19 shallow -ing tail", "end the sentence at the fact"),
     (re.compile(
-        r"\b(?:was|were|has been) (?:added|introduced|created) to replace\b|"
+        r"\bthis [\w-]+ (?:was|has been) (?:added|introduced|created) to replace\b|"
         r"\b(?:an?|the) (?:earlier|previous) (?:(?:draft|revision) of this|"
         r"version of this (?:brief|doc|document|page|section|table|text))\b", re.I),
      "S20 draft history", "describe what is true now"),
 ]
-LABEL = re.compile(r"\s*[-*+]\s+\*\*([^*`\s][^*`]{1,39}?):?\*\*:?\s+(?:The |An? )?([A-Za-z]+)")
-HEADING = re.compile(r"^#{1,6}\s+(.+)", re.M)
+LABEL = re.compile(r"\s*[-*+]\s+\*\*([^*`\s][^*`]{1,39}?):?\*\*:?\s+(?:The |An? )?\1\b", re.I)
+HEADING = re.compile(r"^#{1,6}[ \t]+(\S.*)", re.M)
 SMALL_WORDS = set("a an and as at but by for from in is nor of on or per the to via vs with".split())
+# Capitals on these mid-heading cannot come from a product name.
+ORDINARY = re.compile(r"\s(?:It|Its|Your|You|This|That|The|And|Is|Are|Not|Works?|"
+                      r"Guide|Overview|Setup|Usage|Tests|Errors|Reference)\b")
+UI_STEP = re.compile(r"\b(?:click|select|choose|press|tap|open|go to)\b", re.I)
 
 
 def title_case(heading: str) -> bool:
-    words = re.findall(r"[A-Za-z][\w'’-]*", re.sub(r"`[^`]*`|\([^)]*\)", "", heading))
+    words = re.findall(r"[A-Za-z][\w'’-]*", re.sub(r"`[^`]*`|\([^()]*\)", "", heading))
     big = [w for w in words[1:] if w.lower() not in SMALL_WORDS and not w.isupper()]
     return len(big) >= 2 and all(w[0].isupper() for w in big)
 
@@ -219,16 +225,17 @@ def pattern_findings(text: str, masked: str) -> list[str]:
 
     code_free = FENCED_BLOCK.sub("", text)
     labels = [m.group(1) for m in map(LABEL.match, code_free.splitlines())
-              if m and m.group(2).lower() == m.group(1).split()[-1].lower()]
+              if m]
     if labels:
         out.append(f"S21 list label repeats itself: {', '.join(labels[:5])}. Drop the label.")
 
     headings = HEADING.findall(code_free)
     titled = [h for h in headings if title_case(h)]
-    if len(titled) >= 3 and len(titled) * 2 > len(headings):
+    if len(titled) >= 3 and len(titled) * 2 > len(headings) and any(map(ORDINARY.search, titled)):
         out.append(f"S22 Title Case headings: {len(titled)} of {len(headings)}. Use sentence case.")
 
-    prose = "\n".join(ln for ln in code_free.splitlines() if not re.match(r"\s*([-*+|]\s|\d+\.)", ln))
+    prose = "\n".join(ln for ln in code_free.splitlines() if not re.match(r"\s*([-*+|]\s|\d+\.)", ln) and not UI_STEP.search(ln))
+    prose = re.sub(r"`[^`\n]*`", "", prose)
     bold = len(re.findall(r"(?<=\S )\*\*[^*\n]+\*\*", prose))  # not a label that opens a line
     if bold >= 6 and bold * 50 > len(prose.split()):
         out.append(f"S23 bold as decoration: {bold} in {len(prose.split())} words. Keep the one that matters.")
