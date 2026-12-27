@@ -68,6 +68,31 @@ ok("V-CSS-1" in {x["id"] for x in found_allow}, "indigo still flags despite allo
 about = _tmp("Avoid the `indigo-500` default and `Inter`.", ".md")
 ok(vl.lint_file(about, fp.seed()) == [], "use-mention: doc about tells passes")
 
+
+def visual_ids(text, ext=".tsx", fingerprint=None):
+    return {x["id"] for x in vl.lint_file(_tmp(text, ext), fingerprint or fp.seed())}
+
+
+ok("V-CSS-12" in visual_ids('<p className="font-mono text-xs uppercase tracking-widest">01 // OVERVIEW</p>'),
+   "monospace eyebrow label flagged")
+ok("V-CSS-12" not in visual_ids('<code className="font-mono text-sm">npm install</code>'),
+   "plain monospace code is no eyebrow label")
+ok("V-CSS-12" not in visual_ids('<code class="font-mono">x</code><b class="uppercase tracking-wide">y</b>', ".html"),
+   "neighbours on one line are no eyebrow label")
+ok("V-CSS-13" in visual_ids('<span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping"></span>'),
+   "pulsing green dot flagged")
+ok("V-CSS-13" not in visual_ids('<div className="h-4 w-full rounded bg-zinc-200 animate-pulse"></div>'),
+   "loading skeleton is no pulsing dot")
+ok("V-CSS-13" not in visual_ids('<i class="rounded-full bg-green-500"></i><i class="animate-pulse"></i>', ".html"),
+   "a still green dot beside a skeleton is no pulsing dot")
+for label, css, ext in (
+    ("Fraunces", ".h{font-family:'Fraunces',serif}", ".css"),
+    ("Playfair through next/font", "import { Playfair_Display } from 'next/font/google'", ".tsx"),
+    ("cream paper", ".h{background:#fbf9f5}", ".css"),
+):
+    ok("V-CSS-14" in visual_ids(css, ext), f"editorial default flagged: {label}")
+    ok("V-CSS-14" not in visual_ids(css, ext, {"lint_allow": ["V-CSS-14"]}), f"a fingerprint can choose it: {label}")
+
 # ── variance_floor ─────────────────────────────────────────────────────────
 print("variance_floor:")
 collapsed = ["Unlock seamless AI productivity now."] * 6
