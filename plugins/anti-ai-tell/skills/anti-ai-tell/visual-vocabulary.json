@@ -1,11 +1,13 @@
 {
   "_meta": {
     "description": "Lintable visual AI-tell tokens, era-tagged. Sibling of vocabulary.json (text). Source: research/visual-ai-tells.md. The deny-list is the floor; fingerprint.json supplies the allow-list (a user-chosen accent is not a tell).",
-    "updated": "2026-06-28",
+    "updated": "2026-12-27",
     "evidence": {
       "tailwind_indigo": "Adam Wathan public apology for bg-indigo-500 as Tailwind UI default; dev.to/alanwest 'Blame Tailwind's Indigo-500'",
       "audit": "developersdigest 'AI Design Slop: 16 Patterns' — dark 34%, gradient bg 27%, icon-card 22%",
-      "fonts": "r/ClaudeAI 'spot a Claude app by its fonts'; Anthropic cookbook says avoid Inter"
+      "fonts": "r/ClaudeAI 'spot a Claude app by its fonts'; Anthropic cookbook says avoid Inter",
+      "ui_smells": "birep, 'LLM UI Smells & How to Avoid Them' (https://gist.github.com/birep/bb865b2799d3f86d55fde62d7911afbb)",
+      "impeccable": "V-CSS-15 to V-CSS-24: ideas from the detector rules of Impeccable (https://github.com/pbakaus/impeccable, Apache-2.0, commit 6e77654); patterns written here, no code copied"
     }
   },
   "css": {
@@ -13,7 +15,7 @@
       "_comment": "The purple problem + literal defaults. Allow-listed if fingerprint chose them.",
       "patterns": [
         {"id": "V-CSS-1", "rx": "\\bindigo-[456]00\\b", "msg": "Tailwind indigo-500/600 — the AI 'purple problem' default"},
-        {"id": "V-CSS-2", "rx": "#6366[fF][12aА]?\\b|#4[fF]46[eE]5\\b", "msg": "indigo-500/600 hex — AI default accent"},
+        {"id": "V-CSS-2", "rx": "#6366[fF][12aA]?\\b|#4[fF]46[eE]5\\b", "msg": "indigo-500/600 hex — AI default accent"},
         {"id": "V-CSS-3", "rx": "bg-clip-text\\b|background-clip\\s*:\\s*text", "msg": "gradient-clipped headline text — most-copied AI flourish"}
       ]
     },
@@ -22,7 +24,14 @@
         {"id": "V-CSS-4", "rx": "font-family\\s*:\\s*['\"]?Inter\\b|--font[^:]*:\\s*['\"]?Inter\\b|\\bfont-inter\\b", "msg": "Inter as the typeface — the AI-default font"},
         {"id": "V-CSS-5", "rx": "hover:scale-105\\b", "msg": "hover:scale-105 — copy-paste AI micro-interaction"},
         {"id": "V-CSS-6", "rx": "backdrop-filter\\s*:\\s*blur|backdrop-blur(-|\\b)", "msg": "glassmorphism blur — applied indiscriminately by AI"},
-        {"id": "V-CSS-7", "rx": "from-(indigo|violet|purple)-[0-9]{3}\\s+to-(purple|pink|violet|fuchsia)-[0-9]{3}", "msg": "indigo->purple gradient — the AI hero default"}
+        {"id": "V-CSS-7", "rx": "from-(indigo|violet|purple)-[0-9]{3}\\s+to-(purple|pink|violet|fuchsia)-[0-9]{3}", "msg": "indigo->purple gradient — the AI hero default"},
+        {"id": "V-CSS-12", "rx": "[\"'`](?=[^\"'`]*\\bfont-mono\\b)(?=[^\"'`]*\\buppercase\\b)(?=[^\"'`]*\\btracking-(wide|wider|widest|\\[))", "msg": "monospace uppercase eyebrow label — decoration dressed as technical detail"},
+        {"id": "V-CSS-13", "rx": "[\"'`](?=[^\"'`]*\\banimate-(ping|pulse)\\b)(?=[^\"'`]*\\brounded-full\\b)(?=[^\"'`]*\\bbg-(green|emerald|lime|teal)-[0-9]{3}\\b)", "msg": "pulsing green dot — keep it only if it shows live state"},
+        {"id": "V-CSS-15", "rx": "^(?!.*blockquote).*([\"'`](?=[^\"'`]*(?<![\\w-])border-[lr]-([2-8]\\b|\\[([2-9]|1[0-9])))(?=[^\"'`]*\\brounded(-(sm|md|lg|xl|2xl|3xl))?(?![\\w-]))(?![^\\\"'`]*\\bborder-([lr]-)?(transparent|gray|slate|zinc|neutral|stone|black|white)\\b)|(?<![\\w-])border-(left|right|inline-start|inline-end)\\s*:\\s*([3-9]|1[0-9])px\\s+solid\\s+(?=\\S)(?!(transparent|black|white|gr[ae]y|#(?P<one>[0-9a-fA-F])(?P=one){2,3}\\b|#(?P<two>[0-9a-fA-F]{2})(?P=two){2}([0-9a-fA-F]{2})?\\b|rgba?\\(\\s*((?P<n>[0-9]+)[\\s,_]+(?P=n)[\\s,_]+(?P=n)|[0-4]?[0-9][\\s,_]+[0-4]?[0-9][\\s,_]+[0-4]?[0-9])\\b)))", "msg": "coloured bar down one side of a card — use a full border, a tint or a label"},
+        {"id": "V-CSS-16", "rx": "(\\b(drop-)?shadow-\\[0_0_|(?<![\\w-])(box|text)-shadow\\s*:\\s*0(px)?\\s+0(px)?\\s+)[1-9][0-9]+px[\\s_]+(-?[0-9.]+(px)?[\\s_]+)?(?=[a-z#])(?!(transparent|black|white|gr[ae]y|#(?P<one>[0-9a-fA-F])(?P=one){2,3}\\b|#(?P<two>[0-9a-fA-F]{2})(?P=two){2}([0-9a-fA-F]{2})?\\b|rgba?\\(\\s*((?P<n>[0-9]+)[\\s,_]+(?P=n)[\\s,_]+(?P=n)|[0-4]?[0-9][\\s,_]+[0-4]?[0-9][\\s,_]+[0-4]?[0-9])\\b))|[\"'`](?=[^\"'`]*\\bshadow-(md|lg|xl|2xl)\\b)(?=[^\"'`]*\\bshadow-(violet|purple|indigo|fuchsia|pink|cyan|blue|sky|teal|emerald|green|lime|amber|orange|rose|red|yellow)-[0-9]{3}\\b)", "msg": "coloured glow shadow — the default 'cool' look"},
+        {"id": "V-CSS-17", "rx": "linear-gradient\\((?:(?!gradient\\()[^;{}]){0,200}?[\\s_]1px[\\s_]*,[\\s_]*transparent[\\s_]+(1px|0)\\b", "msg": "hairline grid background — keep it for real canvases and charts"},
+        {"id": "V-CSS-18", "rx": "<marquee(?![\\w-])|\\banimate-marquee(?![\\w-])|(?<![\\w-])animation(-name)?\\s*:[^;{}]{0,200}?(?<![\\w-])marquee(?![\\w-])", "msg": "endless scrolling strip — it hides half its content at any moment"},
+        {"id": "V-CSS-19", "rx": "(?<![\\w.-])src=(\\{\\s*)?(\"\"|'')(?!\\s*;)|/api/placeholder/[0-9]|\\bvia\\.placeholder\\.com\\b|\\bplacehold\\.co/", "msg": "placeholder or empty image left in the page"}
       ]
     },
     "density_watch": {
@@ -31,7 +40,13 @@
         {"id": "V-CSS-8", "rx": "\\brounded-(xl|2xl|3xl)\\b", "msg": "blanket large radius"},
         {"id": "V-CSS-9", "rx": "\\b(slate|zinc|neutral|stone)-[0-9]{3}\\b", "msg": "untouched Tailwind default gray ramp"},
         {"id": "V-CSS-10", "rx": "\\bmax-w-7xl\\b", "msg": "default Tailwind content shell width"},
-        {"id": "V-CSS-11", "rx": "\\bshadow-(sm|md|lg)\\b", "msg": "untouched Tailwind elevation token"}
+        {"id": "V-CSS-11", "rx": "\\bshadow-(sm|md|lg)\\b", "msg": "untouched Tailwind elevation token"},
+        {"id": "V-CSS-14", "rx": "\\b([Ff]raunces|[Pp]layfair[ _+-]?[Dd]isplay|[Cc]ormorant([ _+-]?[Gg]aramond)?)(?![A-Za-z])|#[fF][bB][fF]9[fF]5\\b", "msg": "editorial serif or cream paper — the 'tasteful' AI default"},
+        {"id": "V-CSS-20", "rx": "[\"'`](?=[^\"'`]*(?<![\\w-])(size|w)-(10|11|12|14|16)(?![\\w/.-]))(?=[^\"'`]*(?<![\\w-])(size|h)-(10|11|12|14|16)(?![\\w/.-]))(?=[^\"'`]*\\brounded-(lg|xl|2xl)\\b)(?=[^\"'`]*\\bitems-center\\b)(?=[^\"'`]*\\bjustify-center\\b)(?=[^\"'`]*\\bbg-(?!(transparent|cover|contain|center|none|no-repeat)\\b))", "msg": "rounded icon tile — the feature-card template every generator emits"},
+        {"id": "V-CSS-21", "rx": "\\banimate-bounce\\b|cubic-bezier\\(\\s*[0-9.]+\\s*,\\s*(-(0?\\.)?[1-9]|-?[0-9.]+\\s*,\\s*[0-9.]+\\s*,\\s*(1\\.[1-9]|[2-9]))", "msg": "bouncing motion — real objects slow down smoothly"},
+        {"id": "V-CSS-22", "rx": "repeating-linear-gradient\\(", "msg": "striped gradient — keep it only where the stripes mean something"},
+        {"id": "V-CSS-23", "rx": "(\\btracking-\\[|(?<![\\w-])letter-spacing\\s*:\\s*)-(0?\\.(0[6-9]|[1-9])|[1-9])[0-9.]*em\\b", "msg": "letters squeezed until they touch"},
+        {"id": "V-CSS-24", "rx": "\\b([Ss]pace[ _+-]?[Gg]rotesk|[Pp]lus[ _+-]?[Jj]akarta([ _+-]?[Ss]ans)?)(?![A-Za-z])", "msg": "Space Grotesk or Plus Jakarta Sans — the second-choice AI fonts"}
       ]
     }
   },

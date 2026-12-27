@@ -68,6 +68,149 @@ ok("V-CSS-1" in {x["id"] for x in found_allow}, "indigo still flags despite allo
 about = _tmp("Avoid the `indigo-500` default and `Inter`.", ".md")
 ok(vl.lint_file(about, fp.seed()) == [], "use-mention: doc about tells passes")
 
+
+fixtures = Path(__file__).resolve().parent / "fixtures"
+ok(vl.lint_file(fixtures / "clean.css", fp.seed()) == [], "the clean sample page passes")
+ok(vl.lint_file(fixtures / "slop.css", fp.seed()), "the sloppy sample page fails")
+
+
+def visual_ids(text, ext=".tsx", fingerprint=None):
+    return {x["id"] for x in vl.lint_file(_tmp(text, ext), fingerprint or fp.seed())}
+
+
+ok("V-CSS-12" in visual_ids('<p className="font-mono text-xs uppercase tracking-widest">01 // OVERVIEW</p>'),
+   "monospace eyebrow label flagged")
+ok("V-CSS-1" in visual_ids('<p className={`bg-indigo-500 ${x}`}>A</p>'),
+   "indigo in a template literal flagged")
+ok("V-CSS-12" in visual_ids('<p className={`font-mono uppercase tracking-wide ${x}`}>A</p>'),
+   "eyebrow label in a template literal flagged")
+ok("V-CSS-13" in visual_ids('<i className={`rounded-full bg-green-500 animate-pulse ${x}`} />'),
+   "pulsing dot in a template literal flagged")
+ok("V-CSS-14" in visual_ids('import "@fontsource/playfair-display";'),
+   "editorial font package flagged")
+ok("V-CSS-14" not in visual_ids('<CormorantCard />'),
+   "a component that shares a font's first word is not a font")
+ok("V-CSS-12" not in visual_ids('<code className="font-mono text-sm">npm install</code>'),
+   "plain monospace code is no eyebrow label")
+ok("V-CSS-12" not in visual_ids('<code class="font-mono">x</code><b class="uppercase tracking-wide">y</b>', ".html"),
+   "neighbours on one line are no eyebrow label")
+ok("V-CSS-13" in visual_ids('<span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping"></span>'),
+   "pulsing green dot flagged")
+ok("V-CSS-13" not in visual_ids('<div className="h-4 w-full rounded bg-zinc-200 animate-pulse"></div>'),
+   "loading skeleton is no pulsing dot")
+ok("V-CSS-13" not in visual_ids('<i class="rounded-full bg-green-500"></i><i class="animate-pulse"></i>', ".html"),
+   "a still green dot beside a skeleton is no pulsing dot")
+for label, css, ext in (
+    ("Fraunces", ".h{font-family:'Fraunces',serif}", ".css"),
+    ("Playfair through next/font", "import { Playfair_Display } from 'next/font/google'", ".tsx"),
+    ("cream paper", ".h{background:#fbf9f5}", ".css"),
+):
+    ok("V-CSS-14" in visual_ids(css, ext), f"editorial default flagged: {label}")
+    ok("V-CSS-14" not in visual_ids(css, ext, {"lint_allow": ["V-CSS-14"]}), f"a fingerprint can choose it: {label}")
+
+# Rule, a line it must flag, a near miss it must leave alone.
+for rule, tell, near_miss in (
+    ('V-CSS-15', '<i className="rounded border-l-[3px] border-red-500">',
+     '<i className="rounded border-l-[0px]">'),
+    ('V-CSS-15', '.c{color:red;border-left:4px solid #2563eb}',
+     '.c{--border-left:4px solid #2563eb}'),
+    ('V-CSS-16', '.b{color:red;box-shadow:0 0 20px #0000ff}',
+     '.b{--box-shadow:0 0 20px #0000ff}'),
+    ('V-CSS-17', 'a{background:radial-gradient(red,blue),linear-gradient(#8881 1px,transparent 1px)}',
+     'a{background:linear-gradient(red,blue),radial-gradient(#8881 1px,transparent 1px)}'),
+    ('V-CSS-18', '<marquee>hi</marquee>',
+     '<marquee-widget>hi</marquee-widget>'),
+    ('V-CSS-18', '.t{animation:20s marquee}',
+     '.t{animation:marquee-fade 300ms}'),
+    ('V-CSS-19', "<img src=''/>",
+     'const src = ""'),
+    ('V-CSS-19', '<img alt="" src=""/>',
+     'image.src="";'),
+    ('V-CSS-20', '<i className="flex size-12 items-center justify-center rounded-lg bg-primary/10">',
+     '<i className="flex size-12 items-center justify-center rounded-lg bg-transparent">'),
+    ('V-CSS-23', 'h1{color:red;letter-spacing:-.08em}',
+     'h1{--letter-spacing:-.08em}'),
+    ('V-CSS-15', '.card{border-left:4px solid #0000ff}',
+     '.card{border-left:4px solid rgb(128,128,128)}'),
+    ('V-CSS-15', '<p className="rounded-lg border-l-4 border-blue-500">',
+     '<blockquote className="rounded-lg border-l-4 border-blue-500">'),
+    ('V-CSS-16', '.b{box-shadow:0 0 20px #112211}',
+     '.b{box-shadow:0 0 20px #111}'),
+    ('V-CSS-15', '.card{border-right:4px  solid  #2563eb}',
+     '.card{border-left:4px  solid  transparent}'),
+    ('V-CSS-15', '<i className="rounded border-r-4 border-red-500">',
+     '<i className="rounded border-l-[#fff]">'),
+    ('V-CSS-15', '<i className="rounded border-l-2 border-l-sky-400">',
+     '<i className="rounded border-l-2 border-gray-200">'),
+    ('V-CSS-16', '.b{box-shadow:0 0 20px #0000ff}',
+     '.b{box-shadow:0 0 20px #00000033}'),
+    ('V-CSS-16', '<b className="drop-shadow-[0_0_10px_#22d3ee]">',
+     '<b className="shadow-[0_0_30px_rgba(15,23,42,.2)]">'),
+    ('V-CSS-17', 'a{background:linear-gradient(90deg,#8881 1px,transparent 0)}',
+     'a{background:linear-gradient(red,blue)} b{mask:x 1px,transparent 0}'),
+    ('V-CSS-18', '.t{animation-name:marquee}',
+     '.t{animation:fade 1s} .marquee{gap:0}'),
+    ('V-CSS-19', '<img src={""}>',
+     '<img data-src="" src="/a.png">'),
+    ('V-CSS-20', '<i className="grid size-12 items-center justify-center rounded-lg bg-sky-50">',
+     '<i className="flex max-w-16 h-12 items-center justify-center rounded-lg bg-sky-50">'),
+    ('V-CSS-21', 'a{transition:all 1s cubic-bezier(.6,-.28,.74,.05)}',
+     'a{transition:all 1s cubic-bezier(.4,0,.2,1)}'),
+    ('V-CSS-23', 'h1{letter-spacing:-1em}',
+     'h1{letter-spacing:.1em}'),
+    ('V-CSS-24', 'import "@fontsource/space-grotesk"',
+     'import { spaceGroteskish } from "./x"'),
+    ('V-CSS-15', '.card{border-left: 4px solid #2563eb}',
+     'blockquote{border-left: 4px solid #2563eb}'),
+    ('V-CSS-15', '.card{border-inline-start:3px solid var(--accent)}',
+     '.card{border-left:3px solid transparent}'),
+    ('V-CSS-15', '.card{border-left:4px solid #dc3545}',
+     '.card{border-left:4px solid #ccc}'),
+    ('V-CSS-16', '.b{box-shadow: 0 0 20px rgba(99, 102, 241, 0.4)}',
+     '.b{box-shadow: 0 0 40px rgba(15, 23, 42, 0.18)}'),
+    ('V-CSS-16', '.b{text-shadow:0 0 12px #22d3ee}',
+     '.b{box-shadow:0 0 20px 0 rgba(0,0,0,.2)}'),
+    ('V-CSS-15', '<div className="rounded-lg border-l-4 border-blue-500 p-4">',
+     '<blockquote className="border-l-4 pl-4">'),
+    ('V-CSS-15', '<div className="border-l-[3px] rounded-xl">',
+     '<div className="border-l-4 rounded-none">'),
+    ('V-CSS-16', '<b className="shadow-[0_0_30px_rgba(99,102,241,.4)]">',
+     '<b className="shadow-[0_1px_2px_rgba(0,0,0,.1)]">'),
+    ('V-CSS-16', '<b className="shadow-lg shadow-violet-500/25">',
+     '<b className="shadow-[0_0_0_3px] shadow-green-500/20">'),
+    ('V-CSS-17', 'a{background:linear-gradient(to right,#8881 1px,transparent 1px)}',
+     'a{background:linear-gradient(to right,#888,transparent)}'),
+    ('V-CSS-17', '<i className="bg-[linear-gradient(to_right,#8881_1px,transparent_1px)]">',
+     '<i className="bg-gradient-to-r from-gray-50">'),
+    ('V-CSS-18', '<div className="animate-marquee">',
+     '<Marquee.Off />'),
+    ('V-CSS-18', '.t{animation: marquee 20s linear infinite}',
+     '.t{animation: fade 1s}'),
+    ('V-CSS-19', '<img src="" alt="team">',
+     '<img src={photo} alt="team">'),
+    ('V-CSS-19', '<img src="/api/placeholder/400/300">',
+     '<input placeholder="Name">'),
+    ('V-CSS-20', '<div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100">',
+     '<button className="flex h-12 w-full items-center justify-center rounded-xl bg-blue-600">'),
+    ('V-CSS-21', '<i className="animate-bounce">',
+     '<i className="animate-spin">'),
+    ('V-CSS-21', 'a{transition:all .3s cubic-bezier(.68,-.55,.27,1.55)}',
+     'a{transition:all .3s cubic-bezier(.16,1,.3,1)}'),
+    ('V-CSS-22', 'a{background:repeating-linear-gradient(45deg,#000 0 2px,#fff 2px 4px)}',
+     'a{background:linear-gradient(#000,#fff)}'),
+    ('V-CSS-23', '<h1 className="tracking-[-0.06em]">',
+     '<h1 className="tracking-[-0.02em]">'),
+    ('V-CSS-23', 'h1{letter-spacing:-.08em}',
+     'h1{letter-spacing:-0.05em}'),
+    ('V-CSS-24', "import { Space_Grotesk } from 'next/font/google'",
+     "import { Source_Serif_4 } from 'next/font/google'"),
+    ('V-CSS-24', "a{font-family:'Plus Jakarta Sans'}",
+     "a{font-family:'Work Sans'}"),
+):
+    ext = ".css" if "{" in tell.split(":")[0] and "<" not in tell and "import" not in tell else ".tsx"
+    ok(rule in visual_ids(tell, ext), f"{rule} flags {tell}")
+    ok(rule not in visual_ids(near_miss, ext), f"{rule} passes {near_miss}")
+
 # ── variance_floor ─────────────────────────────────────────────────────────
 print("variance_floor:")
 collapsed = ["Unlock seamless AI productivity now."] * 6
