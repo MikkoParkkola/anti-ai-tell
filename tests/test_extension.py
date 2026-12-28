@@ -379,4 +379,46 @@ for label, text in (
 ):
     ok(s16(text) == [], f"leaves {label} alone")
 
+print("s17-s23 borrowed habits:")
+# Rule, text it must flag, a near miss it must leave alone.
+for rule, tell, near_miss in (
+    ("S17", "It is free. No cookies. No user accounts.", "It uses no cookies. Sign in when you are ready."),
+    ("S17", "Zero downtime. Just one command.", "Zero is a number. Just type it."),
+    ("S17", "No setup. No accounts.", "No problem. Just use pip."),
+    ("S18", "Trust is the currency of remote work.", "The euro is the currency of Finland's shops."),
+    ("S18", "The tool is, at its core, a queue.", "At its core, it is a queue."),  # S5 owns the opener
+    ("S18", "Speed is the language of success.", "This is the grammar of regular expressions."),
+    ("S18", "Let that sink in.", "Let the dye sink in."),
+    ("S19", "Revenue grew 18%, underscoring strong execution.", "Revenue grew 18% after the paper underscoring the risk."),
+    ("S19", "Sales rose, reflecting growing demand.", "It prints a table, highlighting the role that lacks permission."),
+    ("S20", "The previous version of this page was wrong.", "This flag was added to replace the environment variable."),
+    ("S20", "An earlier draft of this table said twelve.", "The previous version of this library needs Python 3.8."),
+    ("S21", "- **Search:** Search now checks invoice numbers.", "- **Search:** checks invoice numbers."),
+    ("S21", "* **Audit logging**: Audit logging covers every call.", "* **`json`**: json output."),
+    ("S21", "- **Fuzz:** fuzz tests.", "- **Offline search:** Search works after indexing."),
+    ("S21", "- **Read:** Read the file.", "- **Read:** Read-only access."),
+    ("S22", "# Getting Started With Tools\n\n## How The Cache Works\n\n## Known Open Items\n",
+     "# Getting started\n\n## Minimum Supported Rust Version (MSRV)\n\n## How the cache works\n"),
+    ("S22", "# How It Works\n\n## Run Windows Terminal\n\n## Fix Common Errors\n",
+     "# Install Visual Studio\n\n## Configure GitHub Actions\n\n## Run Windows Terminal\n"),
+    ("S22", "# How It Works\n\n## Where It Runs\n\n## Why It Helps\n", "#\nHow It Works\n#\nWhere It Runs\n#\nWhy It Helps\n"),
+    ("S22", "# The Full Setup Guide\n\n## Run The Unit Tests\n\n## Fix Common Errors\n\n## Notes\n",
+     "```\n# Run The Tests\n# Fix Common Errors\n# Read The Notes\n```\n"),
+    ("S23", "We ship " + "a **big** and ".join([""] * 8) + "small thing.",
+     "**Checks:** all pass.\n\n" * 8),
+    ("S23", "It has " + "**fast** and " * 6 + "small parts.", "Type " + "`**x**` and " * 8 + "stop."),
+    ("S23", "It has " + "**fast** and " * 6 + "small parts.", "So " + "2 ** 3 ** 4 and " * 8 + "stop."),
+    ("S23", "It has " + "**fast** and " * 6 + "small parts.", "Click " + "**Save**, then " * 8 + "stop."),
+):
+    def found(text):
+        return any(f.startswith(rule + " ") for f in lint_stdin(text)[1]["findings"])
+    ok(found(tell), f"{rule} flags {tell[:40]!r}")
+    ok(not found(near_miss), f"{rule} passes {near_miss[:40]!r}")
+ok(lint_stdin("- **  ** Note\\n")[0] == 0, "a blank bold label is no crash")
+ok(lint_stdin("Free. No ads. No tracking.\n")[1]["machine_likeness"] == 0, "S17-S23 leave the score alone")
+for fence in ("~~~\n{}\n~~~\n", "- step\n\n  ```\n  {}\n  ```\n"):
+    ok(lint_stdin(fence.format("Free. No ads. No tracking."))[0] == 0, f"passes code in {fence[:4]!r} fences")
+ok(not any(f[:3] in ("S17", "S18", "S19", "S20") for f in lint_stdin('Avoid "No hacks. No workarounds." and `let that sink in`.\n')[1]["findings"]),
+   "quoted habits are mentions, not uses")
+
 print(f"\nALL {PASS} CHECKS PASSED")
