@@ -16,11 +16,10 @@ Known limitation (2026-07-21): this tool measures SOURCE-CODE sameness (token
 bigrams), not rendered-output sameness. It also cannot distinguish "AI-sameness"
 from a disciplined, intentional design system -- low variance describes both.
 Treat a low score as "investigate," never as a standalone verdict; corroborate
-with the Tier-2 human judgment pass before concluding genericness. Note too that
-this repo's own prescribed fix for genericness -- a consistently-applied style
-fingerprint -- will itself produce low population variance across a body of work
-that uses it correctly; a low score is not automatically a defect (see the
-project issue tracker for the open design question this raises). A
+with the Tier-2 human judgment pass before concluding genericness. A shared style
+fingerprint alone does not cause a low score: forcing one font, corner radius and
+accent colour onto 124 unrelated stylesheets lowered it by 1% (worst of 500
+batches of 8: 3.5%), and the flag needs 40%. Shared code can. A
 rendered-output mode (screenshot -> embeddings -> cosine distance) is a tracked,
 separate, opt-in extra -- see the project issue tracker -- because it measures a
 different thing (what a viewer sees) and carries a real dependency cost the
