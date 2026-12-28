@@ -137,6 +137,8 @@ the Fairbanks layer.
    anecdote. AI pads with abstractions because abstractions can't be wrong.
    Editors rate "inject one concrete example per abstract paragraph" the
    highest-value single edit.
+   **A rewrite may not add facts, names, dates, numbers or sources that are not
+   in the original. If something concrete is missing, ask the author.**
 4. **Does it commit?** A verdict, a ranking, a recommendation with a reason.
    Symmetric hedging ("there are pros and cons") is machine neutrality.
 5. **Would the author recognize themselves?** Idiosyncrasy is the human
